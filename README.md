@@ -18,6 +18,8 @@ This repo is the fix. It's the contract I now give every agent (Claude Code, Gem
 | [`PLAYBOOK.md`](PLAYBOOK.md) | How I run a session as the reviewer: the plan → GO → evidence → independent check loop, red flags, and the replies I paste when an agent claims "done" without proof. |
 | [`honest-audit.md`](honest-audit.md) | Copy-paste prompt: an honest audit of a codebase an agent has already worked on. Changes nothing, tells you what is real. |
 | [`independent-verify.md`](independent-verify.md) | Copy-paste prompt for a fresh chat that re-checks every "VERIFIED" claim. |
+| [`tools/honest_audit.py`](tools/honest_audit.py) | Zero-dependency Python CLI that automatically scans repos for fake status strings, `localStorage` auth, demo creds, secret leaks, banned claims, and unprotected FastAPI mutation routes. |
+| [`action.yml`](action.yml) | Reusable GitHub Action to enforce the Honest Audit Gate on every pull request. |
 
 ## The rules in one screen
 
@@ -36,7 +38,33 @@ Same model, same project. The only change was the contract.
 
 ## Use it
 
-Copy `AGENTS.md` into your repo, adjust section 5 to your stack, and keep the playbook open while you review. Pull requests with rules that caught a real failure in your own projects are welcome.
+### 1. Drop `AGENTS.md` into your repo
+```bash
+python3 tools/honest_audit.py /path/to/your-repo --init
+```
+
+### 2. Run the automated Honest Audit CLI locally (zero dependencies)
+```bash
+python3 tools/honest_audit.py /path/to/your-repo --format markdown --fail-on critical
+```
+
+### 3. Enforce on every Pull Request (GitHub Action)
+```yaml
+name: Honest Audit Gate
+on: [pull_request]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: NoorSiddiquiDubai/ai-agent-working-contract@main
+        with:
+          path: "."
+          fail-on: "critical"
+          format: "markdown"
+```
+
+Pull requests with rules that caught a real failure in your own projects are welcome.
 
 ## About
 
